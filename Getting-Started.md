@@ -22,6 +22,4 @@ PUT books/_doc/3
   "edition": 11,
   "amazon_rating": 4.2 
 }
-nopsis": "Java reference book that offers a detailed explanation of various features of Core Java"
-}
 ```

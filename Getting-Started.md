@@ -23,3 +23,62 @@ PUT books/_doc/3
   "amazon_rating": 4.2 
 }
 ```
+Fetching all documents using search endpoint:
+```JSON
+GET books/_search
+
+//Response:
+{
+  "took" : 172,
+  "timed_out" : false,
+  "_shards" : {
+    "total" : 1,
+    "successful" : 1,
+    "skipped" : 0,
+    "failed" : 0
+  },
+  "hits" : {
+    "total" : {
+      "value" : 3,
+      "relation" : "eq"
+    },
+    "max_score" : 1.0,
+    "hits" : [
+      {
+        "_index" : "books",
+        "_type" : "_doc",
+        "_id" : "1",
+        "_score" : 1.0,
+        "_source" : {
+          "title" : "Effective Java",
+          "author" : "Joshua Bloch"
+        }
+      },
+      {
+        "_index" : "books",
+        "_type" : "_doc",
+        "_id" : "2",
+        "_score" : 1.0,
+        "_source" : {
+          "title" : "Core Java Volume I - Fundamentals",
+          "author" : "Cay S. Horstmann",
+          "release_date" : "2018-08-27",
+          "synopsis" : "Java reference book that offers a detailed explanation of various features of Core Java"
+        }
+      },
+      {
+        "_index" : "books",
+        "_type" : "_doc",
+        "_id" : "3",
+        "_score" : 1.0,
+        "_source" : {
+          "title" : "Java: A Beginner’s Guide",
+          "author" : "Herbert Schildt",
+          "edition" : 11,
+          "amazon_rating" : 4.2
+        }
+      }
+    ]
+  }
+}
+```

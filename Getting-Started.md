@@ -87,6 +87,7 @@ GET books/_search
 
 ## Search for books written by an Author
 ```JSON
+// Request:
 GET books/_search
 {
   "query": {
@@ -95,4 +96,35 @@ GET books/_search
     }
   }
 }
+// Response:
+{
+  "took" : 23,
+  "timed_out" : false,
+  "_shards" : {
+    "total" : 1,
+    "successful" : 1,
+    "skipped" : 0,
+    "failed" : 0
+  },
+  "hits" : {
+    "total" : {
+      "value" : 1,
+      "relation" : "eq"
+    },
+    "max_score" : 1.093527,
+    "hits" : [
+      {
+        "_index" : "books",
+        "_type" : "_doc",
+        "_id" : "1",
+        "_score" : 1.093527,
+        "_source" : {
+          "title" : "Effective Java",
+          "author" : "Joshua Bloch"
+        }
+      }
+    ]
+  }
+}
+
 ```

@@ -24,7 +24,9 @@ PUT books/_doc/3
 }
 ```
 Fetching all documents using search endpoint:
+
 ```JSON
+// Request
 GET books/_search
 
 //Response:

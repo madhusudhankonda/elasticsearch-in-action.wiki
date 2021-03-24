@@ -84,3 +84,15 @@ GET books/_search
   }
 }
 ```
+
+## Search for books written by an Author
+```JSON
+GET books/_search
+{
+  "query": {
+    "match": {
+      "author": "Joshua"
+    }
+  }
+}
+```

@@ -128,3 +128,29 @@ GET books/_search
 }
 
 ```
+## Searching a title
+```JSON
+// Request
+GET books/_search
+{
+  "query": {
+    "match": {
+      "title": "Effective Java"
+    }
+  }
+}
+// Result
+// You are expected to get three books, unfortunately.
+```
+## Searching across multiple fields
+```JSON
+GET books/_search
+{
+  "query": {
+    "multi_match": {
+      "query": "Java",
+      "fields": ["title","synopsis"]
+    }
+  }
+}
+```

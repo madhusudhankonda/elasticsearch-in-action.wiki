@@ -154,3 +154,78 @@ GET books/_search
   }
 }
 ```
+
+## Term level queries
+```JSON
+GET books/_search
+{
+  "_source": ["title","edition"], 
+  "query": {
+    "term": {
+      "edition": {
+        "value": 1
+      }
+    }
+  }
+}
+// Response:
+{
+  "took" : 1,
+  "timed_out" : false,
+  "_shards" : {
+    "total" : 1,
+    "successful" : 1,
+    "skipped" : 0,
+    "failed" : 0
+  },
+  "hits" : {
+    "total" : {
+      "value" : 4,
+      "relation" : "eq"
+    },
+    "max_score" : 1.0,
+    "hits" : [
+      {
+        "_index" : "books",
+        "_type" : "_doc",
+        "_id" : "6",
+        "_score" : 1.0,
+        "_source" : {
+          "edition" : 1,
+          "title" : "Java Concurrency in Practice"
+        }
+      },
+      {
+        "_index" : "books",
+        "_type" : "_doc",
+        "_id" : "7",
+        "_score" : 1.0,
+        "_source" : {
+          "edition" : 1,
+          "title" : "Test-Driven: TDD and Acceptance TDD for Java Developers"
+        }
+      },
+      {
+        "_index" : "books",
+        "_type" : "_doc",
+        "_id" : "8",
+        "_score" : 1.0,
+        "_source" : {
+          "edition" : 1,
+          "title" : "Head First Object-Oriented Analysis Design"
+        }
+      },
+      {
+        "_index" : "books",
+        "_type" : "_doc",
+        "_id" : "9",
+        "_score" : 1.0,
+        "_source" : {
+          "edition" : 1,
+          "title" : "Java Performance: The Definite Guide"
+        }
+      }
+    ]
+  }
+}
+```

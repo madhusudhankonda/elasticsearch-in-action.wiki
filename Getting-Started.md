@@ -307,3 +307,113 @@ GET books/_search
   }
 }
 ```
+
+## Aggregations
+
+Let's fetch the sum total of all critical patients across all countries in the dataset
+
+```JSON
+GET covid/_search
+{
+  "size": 0,
+  "aggs": {
+    "critical_patients": {
+      "sum": {
+        "field": "critical"
+      }
+    }
+  }
+}
+// Response:
+{
+  "took" : 4,
+  "timed_out" : false,
+  "_shards" : {
+    "total" : 1,
+    "successful" : 1,
+    "skipped" : 0,
+    "failed" : 0
+  },
+  "hits" : {
+    "total" : {
+      "value" : 10,
+      "relation" : "eq"
+    },
+    "max_score" : null,
+    "hits" : [ ]
+  },
+  "aggregations" : {
+    "critical_patients" : {
+      "value" : 44045.0
+    }
+  }
+}
+```
+
+## Maximum metric
+```JSON
+GET covid/_search
+{
+  "size": 1, 
+  "aggs": {
+    "total_deaths": {
+      "max": {
+        "field": "deaths"
+      }
+    }
+  }
+}
+// Response
+{
+  "took" : 1,
+  "timed_out" : false,
+  "_shards" : {
+    "total" : 1,
+    "successful" : 1,
+    "skipped" : 0,
+    "failed" : 0
+  },
+  "hits" : {
+    "total" : {
+      "value" : 10,
+      "relation" : "eq"
+    },
+    "max_score" : null,
+    "hits" : [ ]
+  },
+  "aggregations" : {
+    "total_deaths" : {
+      "value" : 561142.0
+    }
+  }
+}
+
+```
+## All Stats
+
+```JSON
+GET covid/_search
+{
+  "size": 0, 
+  "aggs": {
+    "all_stats": {
+      "stats": {
+        "field": "deaths"
+      }
+    }
+  }
+}
+
+/Response:
+..
+"aggregations" : {
+    "all_stats" : {
+      "count" : 10,
+      "min" : 30772.0,
+      "max" : 561142.0,
+      "avg" : 163689.1,
+      "sum" : 1636891.0
+    }
+  }
+```
+

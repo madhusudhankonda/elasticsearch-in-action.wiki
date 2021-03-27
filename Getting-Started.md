@@ -229,3 +229,71 @@ GET books/_search
   }
 }
 ```
+## Term Level Query to fetch first edition books
+```JSON
+GET books/_search
+{
+  //We are interested in only title and edition attributes
+  "_source": ["title","edition"], 
+  "query": {
+    // A type of query for numericals
+    "term": {
+      // Search where edition is 1
+      "edition": {
+        "value": 1
+      }
+    }
+  }
+}
+```
+## Search for top-rated books
+```JSON
+GET books/_search
+{
+  "query": {
+    // The type of the query, expecting some numbers
+    "range": {
+      // Top rating books
+      "amazon_rating": {
+        "gte": 4.5,
+        "lte": 5
+      }
+    }
+  }
+}
+```
+## Bool query with all clauses
+```JSON
+GET books/_search
+{
+  "query": {
+    "bool": {
+      "must": [
+        {
+          "match": {
+            "author": "Joshua"
+          }
+        }
+      ],
+      "must_not": [
+        {
+          "range": {
+            "amazon_rating": {
+              "lte": 4.5
+            }
+          }
+        }
+      ],
+      "filter": [
+        {
+          "range": {
+            "release_date": {
+              "gt": "2015-01-01"
+            }
+          }
+        }
+      ]
+    }
+  }
+}
+```

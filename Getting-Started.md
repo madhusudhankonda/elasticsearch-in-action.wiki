@@ -229,16 +229,28 @@ GET books/_search
   }
 }
 ```
+## Fuzzy Query to search with spelling errors
+```JSON
+GET books/_search
+{
+  "_source": false, 
+  "query": {
+    "fuzzy": {
+      "title": {
+        "value": "kava",
+        "fuzziness": 1
+      }
+    }
+  }
+}
+```
 ## Term Level Query to fetch first edition books
 ```JSON
 GET books/_search
 {
-  //We are interested in only title and edition attributes
   "_source": ["title","edition"], 
   "query": {
-    // A type of query for numericals
     "term": {
-      // Search where edition is 1
       "edition": {
         "value": 1
       }
@@ -251,9 +263,7 @@ GET books/_search
 GET books/_search
 {
   "query": {
-    // The type of the query, expecting some numbers
     "range": {
-      // Top rating books
       "amazon_rating": {
         "gte": 4.5,
         "lte": 5

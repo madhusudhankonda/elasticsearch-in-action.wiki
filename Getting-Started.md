@@ -404,7 +404,7 @@ GET covid/_search
   }
 }
 
-/Response:
+//Response:
 ..
 "aggregations" : {
     "all_stats" : {

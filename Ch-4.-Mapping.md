@@ -35,3 +35,61 @@ GET networks/_search
   }
 }
 ```
+
+### Integer Range (`integer_range`) data type
+
+Create an index (`vaccine_centre`) with `ages` field as `integer_range` data type
+```
+PUT vaccine_centre
+{
+  "mappings": {
+    "properties": {
+      "centre":{
+        "type":"text"
+      },
+      "ages":{
+        "type":"integer_range"
+      }    
+    }
+  }
+}
+```
+Index couple of documents:
+```
+PUT vaccine_centre/_doc/1
+{
+  "center":"St John's Primary",
+  "ages":{
+    "lte":"65",
+    "gt":"50"
+  }
+}
+
+PUT vaccine_centre/_doc/2
+{
+  "center":"Parish Centre",
+  "ages":{
+    "lte":"50",
+    "gt":"35"
+  }
+}
+```
+Now let's search for a vaccine centre for a people of 65 year olds:
+```
+GET vaccine_centre/_search
+{
+  "query": {
+    "match": {
+      "ages": "65"
+    }
+  }
+}
+// Response:
+"_source" : {
+  "center" : "St John's Primary",
+    "ages" : {
+      "lte" : "65",
+      "gt" : "50"
+     }
+}
+```

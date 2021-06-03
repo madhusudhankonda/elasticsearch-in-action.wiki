@@ -65,3 +65,37 @@ The response to the above request would be:
   "_primary_term" : 1
 }
 ```
+## Index More Documents
+
+Index a document with ID 2:
+```
+PUT books/_doc/2
+{
+  "title":"Core Java Volume I - Fundamentals",
+  "author":"Cay S. Horstmann",
+  "release_date":"2018-08-27",
+  "amazon_rating":4.8,
+  "best_seller":true,
+  "prices": {
+    "usd":19.95,
+    "gbp":17.95,
+    "eur":18.95
+  }
+}
+```
+Index another (third) document with ID 3:
+```
+PUT books/_doc/3
+{
+  "title":"Java: A Beginner’s Guide",
+  "author":"Herbert Schildt",
+  "release_date":"2018-11-20",
+  "amazon_rating":4.2,
+  "best_seller":true,
+  "prices": {
+    "usd":19.99,
+    "gbp":19.99,
+    "eur":19.99
+  }
+}
+```

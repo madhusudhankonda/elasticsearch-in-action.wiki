@@ -130,3 +130,19 @@ It would return one book written by Joshua:
       }
     ]
 ```
+## Search with an Exact Title
+
+```
+GET books/_search
+{
+  "query": {
+    "match": {
+      "title": {
+        "query": "Effective java",
+        "operator": "and"
+      }
+    }
+  }
+}
+```
+You'd expect one book returned to you, with an exact title "Effective Java"

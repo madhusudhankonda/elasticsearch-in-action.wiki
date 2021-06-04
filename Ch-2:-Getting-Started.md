@@ -99,3 +99,34 @@ PUT books/_doc/3
   }
 }
 ```
+
+## Search a Book Written By a Specific Author
+Develop a `match` query to fetch book(s) written by Joshua:
+
+```
+GET books/_search
+{
+  "query": {
+    "match": {
+      "author": "Joshua"
+    }
+  }
+}
+```
+It would return one book written by Joshua:
+```
+...
+"hits" : [
+      {
+        "_index" : "books",
+        "_type" : "_doc",
+        "_id" : "1",
+        "_score" : 1.0417082,
+        "_source" : {
+          "title" : "Effective Java",
+          "author" : "Joshua Bloch",
+          ...
+        }
+      }
+    ]
+```

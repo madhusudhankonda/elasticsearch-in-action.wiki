@@ -191,3 +191,69 @@ GET books/_search
   }
 }
 ```
+The results will be something like this:
+```
+{
+  ...
+  "hits" : [{
+    ...
+    "_score" : 0.33537668,
+    "_source" : { 
+      "title" : "Effective Java”, 
+      "synopsis":"A must-have book for every Java…”,
+     ...
+    },{
+    ...
+    "_score" : 0.30060259,
+    "_source" : { 
+      "title" : "Head First Java”,
+      “synopsis":"The most important selling points of Head First Java”
+      ...
+      },
+      
+      ...
+  }]
+
+}
+```
+## Bosting Queries
+```
+GET books/_search
+{
+  "_source": {
+    "includes": ["title","synopsis"]
+  },
+  "query": {
+    "multi_match": {
+      "query": "Java",
+      "fields": ["title^3","synopsis"]
+    }
+  }
+}
+```
+The results would be like the following (compare the `_score` attribute before and after)
+```
+{
+  ...
+  "hits" : [{
+    ...
+    "_score" : 1.0061301,
+    "_source" : { 
+      "title" : "Effective Java”, 
+      "synopsis":"A must-have book for every Java…”,
+     ...
+    },{
+    ...
+    "_score" : 0.90180784,
+    "_source" : { 
+      "title" : "Head First Java”,
+      “synopsis":"The most important selling points of Head First Java”
+      ...
+      },
+      
+      ...
+  }]
+
+}
+```
+When you compare the score, the result for Effective Java is  0.33537668 before boosting but the score rose to 1.0061301 after boosting the title field.

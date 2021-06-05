@@ -174,3 +174,20 @@ POST _bulk
 {"title": "Head First Design Patterns", "author": "Eric Freeman & Elisabeth Robson with Kathy Sierra & Bert Bates","edition": 10,"synopsis": "Head First Design Patterns is one of the leading books to build that particular understanding of the Java programming language." ,"amazon_rating": 4.5,"release_date": "2014-03-04","tags": ["Design Pattern Programming", "Object-Oriented Software Design eTextbooks", "Web Development & Design eTextbooks"]}
 ```
 This will index 10 books into Elasticsearch.
+
+## Matching a Word Across Multiple Fields
+Execute the query to match "Java" across two fields - "title" and "synopsis"
+```
+GET books/_search
+{
+  "_source": {
+    "includes": "title"
+  },
+  "query": {
+    "multi_match": {
+      "query": "Java",
+      "fields": ["title","synopsis"]
+    }
+  }
+}
+```

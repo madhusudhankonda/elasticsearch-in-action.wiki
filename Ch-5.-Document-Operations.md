@@ -57,3 +57,58 @@ POST movies_reviews/_doc
 }
 ```
 The ID was not provided by the user. System generated one (`6HPnfXoBW8A1B2am0B5U`) and assigned to the document
+## Source Includes
+Let's add another document to the movies index:
+```
+PUT movies/_doc/3
+{
+  "title":"The Shawshank Redemption",
+  "synopsis":"Two imprisoned men bond over a number of years, finding solace and eventual redemption through acts of common decency",
+  "rating":"9.3",
+  "certificate":"15",
+  "genre":"drama",
+  "actors":["Morgan Freeman","Tim Robbins"]
+}
+```
+### Include fields
+To include `title`, `rating`,`genre`, run the following query:
+`GET movies/_source/3?_source_includes=title,rating,genre`
+
+The output would be:
+```
+{
+  "rating" : "9.3",
+  "genre" : "drama",
+  "title" : "The Shawshank Redemption"
+}
+```
+### Exclude fields
+To exclude fields, run the following query:
+
+`GET movies/_source/3?_source_excludes=actors,certificate`
+This will return:
+```
+{
+  "rating" : "9.3",
+  "certificate" : "15",
+  "genre" : "drama",
+  "title" : "The Shawshank Redemption"
+}
+```
+
+## Include and exclude fields
+Let's first update our movie document:
+```
+PUT movies/_doc/3
+{
+  "title":"The Shawshank Redemption",
+  "synopsis":"Two imprisoned men bond over a number of years, finding solace and eventual redemption through acts of common decency",
+  "rating":"9.3",
+  "certificate":"15",
+  "genre":"drama",
+  "actors":["Morgan Freeman","Tim Robbins"],
+  "rating_amazon":4.5,
+  "rating_rotten_tomatoes":80,
+  "rating_metacritic":90
+}
+```

@@ -10,7 +10,7 @@ PUT movies/_doc/1
   "synopsis":"The aging patriarch of an organized crime dynasty transfers control of his clandestine empire to his reluctant son"
 }
 
-// REsponse:
+// Response:
 {
   "_index" : "movies",
   "_type" : "_doc",
@@ -110,5 +110,30 @@ PUT movies/_doc/3
   "rating_amazon":4.5,
   "rating_rotten_tomatoes":80,
   "rating_metacritic":90
+}
+```
+
+## Deleting Documents
+
+### Deleting a document by its ID
+```
+DELETE movies/_doc/1
+```
+
+This will result in:
+```
+{
+  "_index" : "movies",
+  "_type" : "_doc",
+  "_id" : "1",
+  "_version" : 5,
+  "result" : "deleted",
+  "_shards" : {
+    "total" : 4,
+    "successful" : 1,
+    "failed" : 0
+  },
+  "_seq_no" : 6,
+  "_primary_term" : 1
 }
 ```

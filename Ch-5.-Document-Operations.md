@@ -137,3 +137,44 @@ This will result in:
   "_primary_term" : 1
 }
 ```
+
+## Updating Documents
+
+Let's update a couple of fields to our existing movie document:
+```
+PUT movies/_doc/1
+{
+  "title":"The Godfather",
+  "synopsis":"The aging patriarch of an organized crime dynasty transfers control of his clandestine empire to his reluctant son"
+}
+```
+
+### Add additional fields 
+Update the document with additional fields actors and director:
+```
+POST movies/_update/1
+{
+  "doc": {
+    "actors":["Marldon Brando","Al Pacino","James Cann"],
+    "director":"Frances Ford Coppola"  
+  }
+}
+```
+If the operation is successful, the response would be:
+```
+{
+  "_index" : "movies",
+  "_type" : "_doc",
+  "_id" : "1",
+  "_version" : 2,
+  "result" : "updated",
+  "_shards" : {
+    "total" : 4,
+    "successful" : 1,
+    "failed" : 0
+  },
+  "_seq_no" : 1,
+  "_primary_term" : 1
+}
+```
+

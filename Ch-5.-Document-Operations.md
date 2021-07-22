@@ -178,3 +178,61 @@ If the operation is successful, the response would be:
 }
 ```
 
+## Update by query
+
+Updating actor Al Pacino to 'Oscar Winner Al Pacino' for the movie 'The Godfather':
+```
+POST movies/_update_by_query
+{
+  "query": {
+    "match": {
+      "actors": "Al Pacino"
+    }
+  },
+  
+  "script": {
+    "source": """
+    ctx._source.actors.add('Oscar Winner Al Pacino');
+    ctx._source.actors.remove(ctx._source.actors.indexOf('Al Pacino'))
+    
+    """,
+    "lang": "painless"
+  }
+}
+```
+The response would be:
+```
+{
+  "took" : 43,
+  "timed_out" : false,
+  "total" : 1,
+  "updated" : 1,
+  "deleted" : 0,
+  "batches" : 1,
+  "version_conflicts" : 0,
+  "noops" : 0,
+  "retries" : {
+    "bulk" : 0,
+    "search" : 0
+  },
+  "throttled_millis" : 0,
+  "requests_per_second" : -1.0,
+  "throttled_until_millis" : 0,
+  "failures" : [ ]
+}
+```
+
+## Upsert
+
+```
+POST movies/_update/5
+{
+  "script": {
+    "source": "ctx._source.gross_earnings = '357.1m'"
+  },
+  "upsert": {
+    "title":"Top Gun",
+    "gross_earnings":"357.1m"
+  }
+}
+```

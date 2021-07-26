@@ -1,3 +1,4 @@
+[The movies dataset is available here](https://github.com/madhusudhankonda/elasticsearch-in-action/blob/main/datasets/top-movies-kibana.json)
 ## Indexing Documents
 
 Indexing a movie document with an identifier:

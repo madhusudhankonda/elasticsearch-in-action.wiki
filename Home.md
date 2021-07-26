@@ -1,5 +1,6 @@
 ## Welcome to the elasticsearch-in-action wiki!
 My upcoming book [Elasticsearch in Action (second edition)](https://www.manning.com/books/elasticsearch-in-action-second-edition?utm_source=mkonda&utm_medium=affiliate&utm_campaign=book_konda_elasticsearch_7_23_21&a_aid=mkonda&a_bid=edbc50d4)
+
 This is a wiki page documentation for the source code accompanied with the Elasticsearch in Action (second edition) book. The document is being updated constantly as I write the chapters.
 
 Here's the TOC

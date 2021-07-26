@@ -1,4 +1,4 @@
-[The movies dataset is available here](https://github.com/madhusudhankonda/elasticsearch-in-action/blob/main/datasets/top-movies-kibana.json)
+The movies dataset is available in the datasets folder under code. You can find it [here](https://github.com/madhusudhankonda/elasticsearch-in-action/blob/main/datasets/top-movies-kibana.json)
 ## Indexing Documents
 
 Indexing a movie document with an identifier:

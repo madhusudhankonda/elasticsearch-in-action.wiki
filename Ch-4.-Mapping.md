@@ -1,7 +1,10 @@
 ## Analyse movie's review comment
-The review comment for a movie is:
-```"review_comment": "The movie was sick!!! Hilarious :) :) and WITTY ;) a KiLLer 👍"```
-We use a default (Standard) analyser to analyse the above text as shown below:
+Let's say a user posted a review comment for a movie, which looks like this:
+
+```
+"review_comment": "The movie was sick!!! Hilarious :) :) and WITTY ;) a KiLLer 👍"
+```
+Our task is to test how Elasticsearch analyses this text. We can use a `_analyze` API for this purpose. The default analyzer is Standard Analyser, so let's analyse the above text using a Standard Analyser. 
 
 ### Using standard (default) analyser 
 ```

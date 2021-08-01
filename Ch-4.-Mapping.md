@@ -15,6 +15,8 @@ POST _analyze
 ```
 The response is:`The movie was sick Hilarious and WITTY a KiLLer 👍`
 ### Using English analyser 
+We can change the analyser to any of the out-of-box analysers by setting a anlyzer field. We demonstrate this below for testing a text with an English analyzer:
+
 ```
 POST _analyze
 {
@@ -23,6 +25,7 @@ POST _analyze
 }
 ```
 The response from the English analyser is: `movi,sick,hilari, witti, killer, 👍`
+The stemmed words like `movi`, `hilari`, `witti` are not real words, but the incorrect spellings don’t matter as long as all the derived forms can match the stemmed words.
 
 ## Data Types
 

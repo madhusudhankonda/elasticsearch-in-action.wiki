@@ -1,3 +1,26 @@
+## Analyse movie's review comment
+The review comment for a movie is:
+```"review_comment": "The movie was sick!!! Hilarious :) :) and WITTY ;) a KiLLer 👍"```
+We use a default (Standard) analyser to analyse the above text as shown below:
+
+### Using standard (default) analyser 
+```
+POST _analyze
+{
+  "text": "The movie was sick!!! Hilarious :) :) and WITTY ;) a KiLLer 👍"
+}
+```
+The response is:`The movie was sick Hilarious and WITTY a KiLLer 👍`
+### Using English analyser 
+```
+POST _analyze
+{
+  "text": "The movie was sick!!! Hilarious :) :) and WITTY ;) a KiLLer 👍",
+  "analyzer": "english"
+}
+```
+The response from the English analyser is: `movi,sick,hilari, witti, killer, 👍`
+
 ## Data Types
 
 ### IP Data types

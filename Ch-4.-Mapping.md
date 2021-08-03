@@ -111,7 +111,7 @@ As you can see in the response, the students were ranked in ascending order.
 
 ## Limitations of schema-less feature
 Let’s modify our student document and add another field: student’s `age` field which, though sounds like a number, we index it as a `text` field: 
-````
+```
 PUT students_temp/_doc/1 #A This is the first document 
 {
   "name":"John",

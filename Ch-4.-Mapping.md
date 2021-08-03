@@ -27,6 +27,87 @@ POST _analyze
 The response from the English analyser is: `movi,sick,hilari, witti, killer, 👍`
 The stemmed words like `movi`, `hilari`, `witti` are not real words, but the incorrect spellings don’t matter as long as all the derived forms can match the stemmed words.
 
+## Sorting 
+Index the following four documents:
+```
+POST students/_doc/1
+{
+  "name":"John",
+  "age":32
+}
+POST students/_doc/2
+{
+  "name":"Jane",
+  "age":23
+}
+
+POST students/_doc/3
+{
+  "name":"Jon",
+  "age":13
+}
+
+POST students/_doc/4
+{
+  "name":"Ron",
+  "age":21
+}
+```
+
+Note that `age` field is properly typed to a numerical data type (`long` as we are using dynamic mapping).
+
+As age is a number, we can sort the data:
+```
+POST students/_search
+{
+  "sort": [
+    {
+      "age": {
+        "order": "asc"
+      }
+    }
+  ]
+}
+```
+
+This code will sort all the students in an ascending order based on their ages:
+```
+"hits" : [
+      {
+        ...
+        "_source" : {
+          "name" : "Jon",
+          "age" : 13
+        },
+        "sort" : [13]
+      },
+      {
+        ...
+        "_source" : {
+          "name" : "Ron",
+          "age" : 21
+        },
+        "sort" : [21]
+      },
+      {
+        ...
+        "_source" : {
+          "name" : "Jane",
+          "age" : 23
+        },
+        "sort" : [23]
+      },
+      {
+        ...
+        "_source" : {
+          "name" : "John",
+          "age" : 32
+        },
+        "sort" : [32]
+      }
+    ]
+```
+As you can see in the response, the students were ranked in ascending order.
 ## Data Types
 
 ### IP Data types

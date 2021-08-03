@@ -108,6 +108,57 @@ This code will sort all the students in an ascending order based on their ages:
     ]
 ```
 As you can see in the response, the students were ranked in ascending order.
+
+## Limitations of schema-less feature
+Let’s modify our student document and add another field: student’s `age` field which, though sounds like a number, we index it as a `text` field: 
+````
+PUT students_temp/_doc/1 #A This is the first document 
+{
+  "name":"John",
+  "age":"12" # B The age variable’s value set as a string (in quotes) rather than a number
+}
+PUT students_temp/_doc/2 #C This is the second document 
+{
+  "name":"William",
+  "age":"14" # D The age variable’s value set as a string (in quotes) rather than a number
+}
+
+```
+The age field will be indexed as `text` rather than a number. Sorting the age will thrown an error:
+```
+GET students_temp/_search
+{
+  "sort": [
+    {
+      "age": {
+        "order": "asc"
+      }
+    }
+  ]
+}
+```
+This throws an Error:
+```
+"root_cause" : [{
+        "type" : "illegal_argument_exception",
+        "reason" : "Text fields are not optimised for operations that require per-document field data like aggregations and sorting, so these operations are disabled by default. Please use a keyword field instead. Alternatively, set fielddata=true on [age] in order to load field data by uninverting the inverted index. Note that this can use significant memory."
+      }]
+...
+```
+Fortunately, Elasticsearch creates a second type (`keyword`) for every type by default. So, in order to get the sorting on the age field, we tweak the query: all we need to do is change the field name from `age` to `age.keyword`
+```
+GET students_temp/_search
+{
+  "sort": [
+    {
+      "*age.keyword*": {
+        "order": "asc"
+      }
+    }
+  ]
+}
+```
+
 ## Data Types
 
 ### IP Data types

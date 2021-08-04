@@ -159,7 +159,119 @@ GET students_temp/_search
 }
 ```
 
+
 ## Data Types
+
+### The `token_count` data type
+Let's create a tech_books index with a mapping schema declaring of `title` as `token_count` type
+```
+PUT tech_books
+{
+  "mappings": {
+    "properties": {
+      "title": {
+        "type": "token_count",
+        "analyzer": "standard"
+      }
+    }
+  }
+}
+```
+You can fetch the schema definition by issuing the following command:
+```
+GET tech_books/_mapping
+
+// This returns
+{
+  "tech_books" : {
+    "mappings" : {
+      "properties" : {
+        "title" : {
+          "type" : "token_count",
+          "analyzer" : "standard"
+        }
+      }
+    }
+  }
+}
+```
+Now that we have the schema ready, let's index few documents:
+```
+PUT tech_books/_doc/1
+{
+  "title":"Elasticsearch in Action"
+}
+
+PUT tech_books/_doc/2
+{
+  "title":"Elasticsearch for Java Developers"
+}
+
+PUT tech_books/_doc/3
+{
+  "title":"Elastic Stack in Action"
+}
+```
+After successfully indexing these documents, let's run a range search to fetch the books with titles having between greater than 3 words and 5 words:
+```
+GET tech_books/_search
+{
+  "query": {
+   "range": {
+     "title": {
+       "gt": 3,
+       "lt": 5
+     }
+   }
+  }
+}
+// Returns Elasticsearch for Java Developers (4 tokens) and Elastic Stack in Action (4 tokens) but omits Elasticsearch in Action (3 tokens). 
+```
+You can also issue a term level query too which results same as the above (Elasticsearch in Action will be omitted)
+```
+GET tech_books/_search
+{
+  "query": {
+    "term": {
+      "title": {
+        "value": 4
+      }
+    }
+  }
+}
+```
+We can also enable token_count as a multi-typed field by using multi fields facility:
+```
+PUT tech_books
+{
+  "mappings": {
+    "properties": {
+      "title": {#A The title field is defined as text data type
+        "type": "text",
+        "fields": { #B The title field is declared to have multiple data types
+          "word_count": { #C The word_count is the additional field
+            "type": "token_count", #D The type of word_count
+            "analyzer": "standard"#E mandatory to provide the analyzer
+          }
+        }
+      }
+    }
+  }
+}
+```
+The term query with the above multi-field in place becomes:
+```
+GET tech_books/_search
+{
+  "query": {
+    "term": {#A We are using a term query
+     "title.word_count": {#B The name of the field follows a <outer_field>.<inner_field> pattern
+        "value": 4
+      }
+    }
+  }
+}
+```
 
 ### IP Data types
 Create a mapping with one field - set the field to `ip` data type:

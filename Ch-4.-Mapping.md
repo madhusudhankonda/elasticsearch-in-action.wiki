@@ -272,7 +272,62 @@ GET tech_books/_search
   }
 }
 ```
+## Keyword data type
 
+Let's create a mapping definition for a faculty with email address (we declare the `email` as multifield with `text` and `keyword` types)
+```
+PUT faculty
+{
+  "mappings": {
+    "properties": {
+      "email": {
+        "type": "text",
+        "fields": {
+          "raw": {
+            "type": "keyword"
+          }
+        }
+      }
+    }
+  }
+}
+```
+We index a faculty document:
+```
+PUT faculty/_doc/1
+{
+  "email":"johndoe@johndoe.com"
+}
+```
+Let's search on the email:
+```
+GET faculty/_search
+{
+  "query": {
+    "term": {
+      "email.raw": {
+        "value": "johndoe@johndoe.com"
+      }
+    }
+  }
+}
+```
+The above query returns the document as expected - because the `email.raw` field matches with the email value.
+
+If we search on `johndoe` or `johndoe.com`, the query fails because the `email.raw` field is a keyword type and hence wasn't tokenized during indexing.
+
+However, if you search `johndoe` or `johndoe.com` on `email` field (which is a `text` type), the search returns positive results:
+```
+GET faculty/_search
+{
+  "query": {
+    "match": {
+      "email": "johndoe.com"
+    }
+  }
+}
+```
+## Date data type
 ### IP Data types
 Create a mapping with one field - set the field to `ip` data type:
 ```

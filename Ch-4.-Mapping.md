@@ -327,6 +327,43 @@ GET faculty/_search
   }
 }
 ```
+### The `constant_keyword` data type
+The following code snippet demonstrates the mapping for census schema with a single property `country`, its data type as `constant_keyword`. The `country`'s value is by default set to `United Kingdom`
+```
+PUT census 
+{
+  "mappings": {
+    "properties": {
+      "country":{
+        "type": "constant_keyword",
+        "value":"United Kingdom"
+      }
+    }
+  }
+}
+```
+Now, index a document for `John Doe`. Note there is no country field in the document.  
+```
+PUT census/_doc/1
+{
+  "name":"John Doe"
+}
+```
+Run a term-level search query, with criteria of searching on the country as the United Kingdom (Remember, there is no country field in the above document we indexed a moment back, but we are searching all UK residents:
+```
+GET census/_search
+{
+  "query": {
+    "term": {
+      "country": {
+        "value": "United Kingdom"
+      }
+    }
+  }
+}
+```
+The result returns the `John Doe`'s document. 
+
 ## Date data type
 ### IP Data types
 Create a mapping with one field - set the field to `ip` data type:

@@ -400,6 +400,124 @@ GET errors/_search
 ```
 This query will return the object without fail.
 ## Date data type
+Create a mapping definition for a flight data - with one filed `departure_date_time` as `date` type:
+```
+PUT flights
+{
+  "mappings": {
+    "properties": {
+      "departure_date_time":{
+        "type": "date"
+      }
+    }
+  }
+}
+```
+Index few documents:
+```
+# Flight at 5.30am
+PUT flights/_doc/1
+{
+ "departure_date_time" :"2021-08-06T05:30:00"
+}
+# Flight at 5.40am
+PUT flights/_doc/2
+{
+ "departure_date_time" :"2021-08-06T05:40:00"
+}
+```
+
+Now, let's query the flights between 5 and 5.30am
+```
+GET flights/_search
+{
+  "query": {
+    "range": {
+      "departure_date_time": {
+        "gte": "2021-08-06T05:00:00",
+        "lte": "2021-08-06T05:30:00"
+      }
+    }
+  }
+}
+```
+The above query should return our flight (doc 1) leaving at 5.30am.
+We can do sorting and other date math operations on date fields.
+```
+GET flights/_search
+{
+  "query": {
+    "range": {
+      "departure_date_time": {
+        "gte": "2021-08-06T05:00:00",
+        "lte": "2021-08-06T05:50:00"
+      }
+    }
+  },
+  "sort": [
+    {
+      "departure_date_time": {
+        "order": "desc"
+      }
+    }
+  ]
+}
+```
+Create a mapping definition with 4 different date formats that `departure_date_time` can be indexed:
+```
+PUT flights2
+{
+  "mappings": {
+    "properties": {
+      "departure_date_time":{
+        "type": "date",
+        "format": "dd-MM-yyyy||dd/MM/yyyy||yyyy-MM-dd||yyyy/MM/dd"
+      }
+    }
+  }
+}
+```
+We index four documents successfully in four types of dates:
+```
+PUT flights2/_doc/1
+{
+ "departure_date_time" :"01/08/2021" 
+}
+PUT flights2/_doc/2
+{
+ "departure_date_time" :"01-08-2021" 
+}
+PUT flights2/_doc/3
+{
+ "departure_date_time" :"2021-08-01" 
+}
+PUT flights2/_doc/4
+{
+ "departure_date_time" :"2021/08/01" 
+}
+```
+## Numeric types
+```
+PUT students_numeric_types
+{
+  "mappings": {
+    "properties": {
+      "age":{
+        "type": "short"
+      },
+      "grade":{
+        "type": "half_float"
+      },
+      "roll_number":{
+        "type": "long"
+      }
+      
+    }
+    
+  }
+}
+```
+
 ### IP Data types
 Create a mapping with one field - set the field to `ip` data type:
 ```

@@ -517,7 +517,86 @@ PUT students_numeric_types
   }
 }
 ```
+## Range
+### Date Range
+Create the mapping schema for `trainings` index:
+```
+PUT trainings
+{
+  "mappings": {
+    "properties": {
+      "name":{
+        "type": "text"
+      },
+      "training_dates":{
+        "type": "date_range"
+      }
+    }
+  }
+}
+``` 
+Index few documents with trainings across different dates:
+```
+PUT trainings/_doc/1
+{
+  "name":"Functional Programming in Java",
+  "training_dates":{
+    "gte":"2021-08-07",
+    "lte":"2021-08-10"
+  }
+}
+PUT trainings/_doc/2
+{
+  "name":"Programming Kotlin",
+  "training_dates":{
+    "gte":"2021-08-09",
+    "lte":"2021-08-12"
+  }
+}
 
+PUT trainings/_doc/3
+{
+  "name":"Reactive Programming",
+  "training_dates":{
+    "gte":"2021-08-17",
+    "lte":"2021-08-20"
+  }
+}
+```
+Now, let's issue a search to find trainings between certain dates:
+```
+GET trainings/_search
+{
+  "query": {
+    "range": {
+      "training_dates": {
+        "gt": "2021-08-10",
+        "lt": "2021-08-12"
+      }
+    }
+  }
+}
+```
+The Result should be one document:
+```
+..
+"hits" : [
+      {
+        "_index" : "trainings",
+        "_type" : "_doc",
+        "_id" : "2",
+        "_score" : 1.0,
+        "_source" : {
+          "name" : "Programming Kotlin",
+          "training_dates" : {
+            "gte" : "2021-08-09",
+            "lte" : "2021-08-12"
+          }
+        }
+      }
+    ]
+..
+```
 ### IP Data types
 Create a mapping with one field - set the field to `ip` data type:
 ```

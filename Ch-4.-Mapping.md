@@ -364,6 +364,41 @@ GET census/_search
 ```
 The result returns the `John Doe`'s document. 
 
+### The `wildcard` data type
+Index the mapping with a field mapped to wildcard:
+```
+PUT errors
+{
+  "mappings": {
+    "properties": {
+      "description":{
+        "type": "wildcard"
+      }
+    }
+  }
+}
+```
+Index a sample document:
+```
+PUT errors/_doc/1
+{
+  "description":"Nullpointer exception caused by as object is null"
+}
+```
+Write a search query to fetch the errors based on a wild card:
+```
+GET errors/_search
+{
+  "query": {
+    "wildcard": {
+      "description": {
+        "value": "*obj*"
+      }
+    }
+  }
+}
+```
+This query will return the object without fail.
 ## Date data type
 ### IP Data types
 Create a mapping with one field - set the field to `ip` data type:

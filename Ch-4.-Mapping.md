@@ -742,4 +742,111 @@ GET restaurants/_search
   }
 }
 ```
-The query retrieves out Sticky Fingers restaurant
+The query retrieves our Sticky Fingers restaurant
+
+### Object data type
+The email schema
+
+```
+PUT emails
+{
+  "mappings": {
+    "properties": {
+      "to":{
+        "type": "text"
+      },
+      "subject":{
+        "type": "text"
+      },
+      "attachments":{
+        "properties": {
+          "filename":{
+            "type":"text"
+          },
+          "filetype":{
+            "type":"text"
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Let's fetch the mapping that was created by the above command:
+```
+{
+  "emails" : {
+    "mappings" : {
+      "properties" : {
+        "attachments" : {
+          "properties" : {
+            "filename" : {
+              "type" : "text",
+              "fields" : {
+                "keyword" : {
+                  "type" : "keyword",
+                  "ignore_above" : 256
+                }
+              }
+            },
+            "filetype" : {
+              "type" : "text",
+              "fields" : {
+                "keyword" : {
+                  "type" : "keyword",
+                  "ignore_above" : 256
+                }
+              }
+            }
+          }
+        },
+        "subject" : {
+          "type" : "text",
+          "fields" : {
+            "keyword" : {
+              "type" : "keyword",
+              "ignore_above" : 256
+            }
+          }
+        },
+        "to:" : {
+          "type" : "text",
+          "fields" : {
+            "keyword" : {
+              "type" : "keyword",
+              "ignore_above" : 256
+            }
+          }
+        }
+      }
+    }
+  }
+}
+```
+While there are no surprises there, there's one thing that may have caught your attention. The `attachments` field doesn't have a type declared shown in the response, while all other fields are proving to have a type associated with them.
+
+Now it's indexing time. Let's index a document into the `emails` index:
+```
+PUT emails/_doc/1
+{
+  "to:":"johndoe@johndoe.com",
+  "subject":"Testing Object Type",
+  "attachments":{
+    "filename":"file1.txt",
+    "filetype":"confidential"
+  }
+}
+```
+Finally, we need to run a search query to match the file name:
+```
+GET emails/_search
+{
+  "query": {
+    "match": {
+      "attachments.filename": "file1.txt"
+    }
+  }
+}
+```
+This query will run the one lone document we have in our index.

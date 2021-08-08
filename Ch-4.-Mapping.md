@@ -517,7 +517,7 @@ PUT students_numeric_types
   }
 }
 ```
-## Range
+## Range Data types
 ### Date Range
 Create the mapping schema for `trainings` index:
 ```
@@ -597,42 +597,6 @@ The Result should be one document:
     ]
 ..
 ```
-### IP Data types
-Create a mapping with one field - set the field to `ip` data type:
-```
-PUT networks
-{
-  "mappings": {
-    "properties": {
-      "router_ip":{
-        "type": "ip"
-      }
-    }
-  }
-}
-```
-Index a document with the IP address:
-```
-PUT networks/_doc/1
-{
-  "router_ip":"35.177.57.111"
-}
-```
-Search for the matching IP addresses:
-
-```
-GET networks/_search
-{
-  "query":{
-    "term": {
-      "router_ip": {
-        "value": "35.177.0.0/16"
-      }
-    }
-  }
-}
-```
-
 ### Integer Range (`integer_range`) data type
 
 Create an index (`vaccine_centre`) with `ages` field as `integer_range` data type
@@ -690,3 +654,39 @@ GET vaccine_centre/_search
      }
 }
 ```
+### IP Data types
+Create a mapping with one field - set the field to `ip` data type:
+```
+PUT networks
+{
+  "mappings": {
+    "properties": {
+      "router_ip":{
+        "type": "ip"
+      }
+    }
+  }
+}
+```
+Index a document with the IP address:
+```
+PUT networks/_doc/1
+{
+  "router_ip":"35.177.57.111"
+}
+```
+Search for the matching IP addresses:
+
+```
+GET networks/_search
+{
+  "query":{
+    "term": {
+      "router_ip": {
+        "value": "35.177.0.0/16"
+      }
+    }
+  }
+}
+```
+

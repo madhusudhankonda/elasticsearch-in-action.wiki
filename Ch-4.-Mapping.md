@@ -689,4 +689,57 @@ GET networks/_search
   }
 }
 ```
+## Advanced Data Types
 
+### Geo Point (`geo_point`) data type
+The restaurants index with a schema definition consisting of an address with type `geo_point`:
+```
+PUT restaurants
+{
+  "mappings": {
+    "properties": {
+      "name":{
+        "type": "text"
+      },
+      "address":{
+        "type": "geo_point"
+      }
+    }
+  }
+}
+```
+
+We index a restaurant with an address below (London):
+```
+PUT restaurants/_doc/1
+{
+  "name":"Sticky Fingers",
+  "address":{
+    "lon":"0.1278",
+    "lat":"51.5074"
+  }
+  
+}
+```
+
+Now that we have documents in our store, we can fetch nearby restaurants using a `geo_bounding_box` query. The query takes in the lower and upper bound of longitude and latitude pairs:
+```
+GET restaurants/_search
+{
+  "query": {
+    "geo_bounding_box":{
+      "address":{
+        "top_left":{
+          "lon":"0",
+          "lat":"52"
+        },
+        "bottom_right":{
+          "lon":"1",
+          "lat":"50"
+        }
+      }
+    }
+  }
+}
+```
+The query retrieves out Sticky Fingers restaurant

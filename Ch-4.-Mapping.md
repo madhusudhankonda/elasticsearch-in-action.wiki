@@ -745,7 +745,7 @@ GET restaurants/_search
 The query retrieves our Sticky Fingers restaurant
 
 ### Object data type
-The email schema
+Let's first create the email schema definition:
 
 ```
 PUT emails
@@ -843,10 +843,150 @@ Finally, we need to run a search query to match the file name:
 GET emails/_search
 {
   "query": {
-    "match": {
-      "attachments.filename": "file1.txt"
+    "term": {
+      "attachments.filename.keyword": "file1.txt"
+    }
+  },"highlight": {
+    "fields": {"attachments.filename.keyword": {}}
+  }
+}
+```
+We created a term query on a keyword field. This query will run the one lone document we have in our index.
+
+### Limitations of an Object type
+There's one limitation of working with object types - when we index an array of objects, the relationship between these inner objects gets lost. Let's find this out by an example.
+
+Index a document with multiple attachments (attachments are passed in as an array):
+```
+PUT emails/_doc/2
+{
+  "to:":"mrs.doe@johndoe.com",
+  "subject":"Multi attachments test",
+  "attachments":[{#Array of attachments
+    "filename":"file2.txt",
+    "filetype":"confidential"
+  },{
+    "filename":"file3.txt",
+    "filetype":"private"
+  }]
+}
+```
+We execute a query searching for the combination of `file2.txt` with `private` file type. This combination doesn't exist so ideally, the results should be none. However, unfortunately, that is not the case. Let's check it in action. Search the combination using a `bool` query 
+```
+GET emails/_search
+{
+  "query": {
+    "bool": {
+      "must": [
+        {"term": {
+          "attachments.filename.keyword": "file2.txt"
+        }},
+        {"term": {
+          "attachments.filetype.keyword": "private"
+        }}
+      ]
+    }
+  },"highlight": {
+    "fields": {"attachments.filename.keyword": {}}
+  }
+}
+```
+This query, unfortunately, returns a positive result:
+```
+{
+  ...
+  "hits" : {
+    "total" : {
+      "value" : 1,
+      "relation" : "eq"
+    },
+    "max_score" : 1.605183,
+    "hits" : [
+      {
+        "_index" : "emails",
+        "_type" : "_doc",
+        "_id" : "2",
+        "_score" : 1.605183,
+        "_source" : {
+          "to:" : "mrs.doe@johndoe.com",
+          "subject" : "Multi attachments test",
+          "attachments" : [
+            {
+              "filename" : "file2.txt",
+              "filetype" : "confidential"
+            },
+            {
+              "filename" : "file3.txt",
+              "filetype" : "private"
+            }
+          ]
+        },
+        "highlight" : {
+          "attachments.filename.keyword" : [
+            "<em>file2.txt</em>"
+          ]
+        }
+      }
+    ]
+  }
+}
+```
+To fix this issue, we use a specialized data type derived from the `object` - called `nested` data type.
+### Nested (`nested`) Data type
+Let's create the `emails_nested` index with `attachments` as a `nested` type. It also consists of subfields: `filename` declared as `keyword` and `filetype` as `text` type.
+```
+PUT emails_nested
+{
+  "mappings": {
+    "properties": {
+      "attachments": {
+        "type": "nested",
+        "properties": {
+          "filename": {
+            "type": "keyword"
+          },
+          "filetype": {
+            "type": "text"
+          }
+        }
+      }
     }
   }
 }
 ```
-This query will run the one lone document we have in our index.
+Index a sample document with couple of attachments:
+```
+PUT emails_nested/_doc/1
+{
+  "attachments" : [
+    {
+      "filename" : "file1.txt",
+      "filetype" :  "confidential"
+    },
+    {
+      "filename" : "file2.txt",
+      "filetype" :  "private"
+    }
+  ]
+}
+```
+Now that we have the `emails_nested` prepped up with one document, let's write a search query. The query should NOT find a document for the search criteria (the `filename` and `filetype` of `file1.txt` and `private` respectively don't exist):
+```
+GET emails_nested/_search
+{
+  "query": {
+    "nested": {
+      "path": "attachments",
+      "query": {
+        "bool": {
+          "must": [
+            { "match": { "attachments.filename": "file1.txt" }},
+            { "match": { "attachments.filetype":  "private" }} 
+          ]
+        }
+      }
+    }
+  }
+}
+```
+

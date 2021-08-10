@@ -993,14 +993,12 @@ GET emails_nested/_search
 
 Define a schema with couple for fields defined as `flattened` data types:
 ```
-PUT flattened1
+PUT consultations
 {
   "mappings": {
     "properties": {
       "patient_name":{
         "type": "text"
-      },"patient_info":{
-        "type": "flattened"
       },
       "doctor_notes":{
         "type": "flattened"
@@ -1011,54 +1009,66 @@ PUT flattened1
 ```
 Insert a sample document:
 ```
-PUT flattened1/_doc/1
+PUT consultations/_doc/1
 {
-  "patient_name":"Mr John Doe",
-  "patient_info":{
-    "dob":"1950-01-01",
-    "emergency_contact":"Mrs Doe"
-  },
+  "patient_name":"John Doe",
   "doctor_notes":{
     "temperature":103,
     "symptoms":["chills","fever","headache"],
-    "hisotry":"none"
+    "history":"none",
+    "medication":["Antibiotics","Paracetamol"]
   }
 }
 ```
 
-The patient_info and doctor_notes are `flattened` fields - meaning the values will be indexed as keywords. We can only run non-full-text queries such as term level queries on `flattened` fields. Let's create a query to fetch the document with a criteria doctor notes says chills:
+The patient_info and doctor_notes are `flattened` fields - meaning the values will be indexed as keywords. We can only run non-full-text queries such as term level queries on `flattened` fields. Let's create a query to fetch the document with a criteria:
 ```
-GET flattened1/_search
+GET consultations/_search
 {
   "query": {
-    "term": {
-      "doctor_notes": "chills"
+    "match": {
+      "doctor_notes": "Paracetamol"
+    }
+  }
+}
+#OR patient having chills
+GET consultations/_search
+{
+  "query": {
+    "match": {
+      "doctor_notes": "fever"
     }
   }
 }
 ```
-This will return the document as the criteria matched. Issue one more query, this time a bit more complex one using `bool` queries:
+This will return the document as the criteria matched. Issue one more query, this time a bit more advanced query using `bool` queries:
 
 ```
-GET flattened1/_search
+GET consultations/_search
 {
   "query": {
     "bool": {
       "must": [
-        {"term": {
-          "doctor_notes": {
-            "value": "headache"
+        {
+          "match": {
+            "doctor_notes": "headache"
           }
-        }},{
-          "term": {
-            "patient_info": {
-              "value": "Mrs Doe"
-            }
+        },
+        {
+          "match": {
+            "doctor_notes": "Antibiotics"
           }
         }
+      ],
+      "must_not": [
+        {"term": {
+          "doctor_notes": {
+            "value": "diabetics"
+          }
+        }}
       ]
     }
   }
 }
 ``` 
-This will return the document as expected.
+This will search for headaches and antibiotics but the patient shouldn’t be diabetic. The query returns John Doe as expected.

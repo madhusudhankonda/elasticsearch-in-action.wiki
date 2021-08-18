@@ -517,6 +517,50 @@ PUT students_numeric_types
   }
 }
 ```
+## Boolean Data Type
+Create an index with a field indicating if the movie is a blockbuster:
+```
+PUT blockbusters
+{
+  "mappings": {
+    "properties": {
+       "blockbuster":{
+        "type": "boolean"
+      }
+    }
+  }
+}
+```
+Index couple of movies - a blockbuster and a flop:
+```
+PUT blockbusters/_doc/1
+{
+  "title":"Avatar",
+  "blockbuster":true
+}
+
+PUT blockbusters/_doc/2
+{
+  "title":"Mulan",
+  "blockbuster":"false"
+}
+```
+We can now issue a term query to fetch all the blockbusters:
+
+```
+GET blockbusters/_search
+{
+  "query": {
+    "term": {
+      "blockbuster": {
+        "value": "true"
+      }
+    }
+  }
+}
+```
+This query will return the Avatar as the blockbuster movie.
+
 ## Range Data types
 ### Date Range
 Create the mapping schema for `trainings` index:

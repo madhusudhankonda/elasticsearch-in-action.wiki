@@ -160,6 +160,12 @@ GET books/_search
 }
 ```
 This will return all three documents if available.
+### Retrieving all documents 
+We can fetch all documents in one go from the books index using a generic _search: 
+```
+GET books/_search
+```
+This will return all the documents available in the `books` index. This is equivalent to a `match_all` search query.
 
 ## Search a Book Written By a Specific Author
 Develop a `match` query to fetch book(s) written by Joshua:

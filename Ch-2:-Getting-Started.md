@@ -99,6 +99,67 @@ PUT books/_doc/3
   }
 }
 ```
+## Counting all documents
+Using the `_count` API to retrieve the number of documents available in the `books` index:
+```
+GET books/_count
+```
+This will return the number of books in the `books` index:
+```
+{
+  "count" : 3,
+  "_shards" : {
+    "total" : 1,
+    "successful" : 1,
+    "skipped" : 0,
+    "failed" : 0
+  }
+}
+```
+### Fetching the document by its ID
+Given an ID, we can fetch the document by issuing a GET command:
+```
+GET books/_doc/1
+```
+This should return the document that we've had indexed earlier:
+```
+{
+  "_index" : "books",
+  "_type" : "_doc",
+  "_id" : "1",
+  "_version" : 2,
+  "_seq_no" : 3,
+  "_primary_term" : 1,
+  "found" : true,
+  "_source" : {
+    "title" : "Effective Java",
+    "author" : "Joshua Bloch",
+    "release_date" : "2001-06-01",
+    "amazon_rating" : 4.7,
+    "best_seller" : true,
+    "prices" : {
+      "usd" : 9.95,
+      "gbp" : 7.95,
+      "eur" : 8.95
+    }
+  }
+}
+```
+To fetch only the source and ignoring the metadata, issue the command: `GET books/_source/1`
+
+### Fetching multiple documents
+To fetch multiple documents using a set a given IDs, we use a `ids` query on a `_search` endpoint:
+```
+GET books/_search
+{
+  "query": {
+    "ids": {
+      "values": [1,2,3]
+    }
+  }
+}
+```
+This will return all three documents if available.
 
 ## Search a Book Written By a Specific Author
 Develop a `match` query to fetch book(s) written by Joshua:

@@ -283,7 +283,7 @@ The results will be something like this:
 
 }
 ```
-## Bosting Queries
+## Boosting Queries
 ```
 GET books/_search
 {
@@ -323,4 +323,4 @@ The results would be like the following (compare the `_score` attribute before a
 
 }
 ```
-When you compare the score, the result for Effective Java is  0.33537668 before boosting but the score rose to 1.0061301 after boosting the title field.
+When you compare the score, the result for Effective Java is  `0.33537668` before boosting but the score rose to `1.0061301` after boosting the title field.

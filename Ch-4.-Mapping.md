@@ -50,6 +50,50 @@ GET students_temp/_search
   ]
 }
 ```
+## Update existing schema
+```
+PUT employees/_mapping
+{
+  "properties":{
+    "joining_date":{ 
+      "type":"date",
+      "format":"dd-mm-yyyy"
+    },
+    "phone_number":{
+      "type":"keyword"
+    }
+  }
+}
+```
+
+## Updating an empty index
+```
+PUT departments/_mapping 
+{
+  "properties":{
+    "name":{
+      "type":"text"
+    }
+  }
+}
+```
+## Reindexing
+```
+POST _reindex
+{
+  "source": {"index": "orders"},
+  "dest": {"index": "orders_new"}
+}
+```
+## Type coercison
+```
+PUT cars/_doc/1
+{
+  "make":"BMW",
+  "model":"X3",
+  "age":"23"
+}
+```
 
 ## Analyse movie's review comment
 Let's say a user posted a review comment for a movie, which looks like this:

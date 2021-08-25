@@ -298,6 +298,7 @@ GET books/_search
   }
 }
 ```
+
 The results would be like the following (compare the `_score` attribute before and after)
 ```
 {
@@ -324,3 +325,453 @@ The results would be like the following (compare the `_score` attribute before a
 }
 ```
 When you compare the score, the result for Effective Java is  `0.33537668` before boosting but the score rose to `1.0061301` after boosting the title field.
+## Searching for a phrase 
+Searching for books with an exact phrase 
+```
+GET books/_search
+{
+  "query": {
+    "match_phrase": {
+      "synopsis": "must-have book for every Java programmer"#B Our phrase
+    }
+  }
+}
+```
+This query will result in:
+```
+"hits" : [{
+  "_score" : 7.300332,
+  "_source" : {
+  "title" : "Effective Java",
+  "synopsis" : "A must-have book for every Java programmer and Java ...",
+}]}
+```
+## Match phrase query with highlights
+We can enable highlights in the return results by coding a `highlight` object at the root level:
+
+```
+GET books/_search
+{
+  "query": {
+    "match_phrase": {
+      "synopsis": "must-have book for every Java programmer"
+    }
+  },
+  "highlight": {#A The highlight object at the same level as query object 
+    "fields": {# B mention which fields we wish to have highlights 
+      "synopsis": {}
+    }
+  }
+}
+```
+This query will return:
+```
+"hits" : [      
+  "_source" : {
+    ...
+    "title" : "Effective Java",
+    "synopsis" : "A must-have book for every Java 
+  },
+  "highlight" : {
+    "synopsis" : [
+    "A <em>must</em>-<em>have</em> <em>book</em> <em>for</em> <em>every</em> <em>Java</em> <em>programmer</em> and Java aspirant.."]}}
+]
+```
+The matches highlighted with a html markup tag (em) indicating the words are emphasised
+## Phrases with missing words
+
+At times, we may have a word or two missing in a phrase. We can use a match_phrase query with slop parameter to fix this. The following query was missing a "for" word in the phrase:
+```
+GET books/_search
+{
+  "query": {
+    "match_phrase": {
+      "synopsis": {
+        "query": "must-have book every Java programmer",
+        "slop": 1
+      }
+    }
+  }
+}
+```
+## Index adhoc documents
+```
+PUT books/_doc/99
+{
+  "title":"Java Collections Deep Dive"
+}
+PUT books/_doc/100
+{
+  "title":"Java Computing World"
+}
+```
+## Matching phrases with a prefix
+Query to fetch all books with a title having “Java co” prefix:
+```
+GET books/_search
+{
+  "query": {
+    "match_phrase_prefix": {
+      "title": "Java co"
+    }
+  }
+}
+```
+This query will search for all books that have a title like `Java concurrency`, `Java collections`, `Java computing` and so on.
+
+## Fuzzy query
+The fuzzy query forgives users' spelling mistakes. The following query returns Java related books in spite of the user incorrectly specifying the search word as 'kava':
+
+```
+GET books/_search
+{
+  "query": {
+    "fuzzy": {
+      "title": {
+        "value": "kava",
+        "fuzziness": 1 
+      }
+    }
+  }
+}
+```
+You should get hits:
+```
+{
+  ...
+  "hits" : {
+    "total" : {
+      "value" : 8,
+      "relation" : "eq"
+    }
+    ...
+  }
+}
+```
+# Term level queries
+## term queries
+A `term` query is used to fetch exact matches for a value provided in the search criteria. 
+
+Fetching third edition books
+```
+GET books/_search
+{
+  "_source": ["title","edition"], 
+  "query": {
+    "term": { 
+      "edition": { 
+        "value": 3
+      }
+    }
+  }
+}
+```
+This query returns all third edition books (we only have one book - Effective Java):
+```
+"hits" : [{
+  ...
+  "_score" : 1.0,
+  "_source" : {
+    "title" : "Effective Java",
+    "edition" : 3,
+    ...
+  }
+}]
+```
+
+## Range queries
+A `range` query to fetch books that rate between 4.5 and 5 stars
+```
+GET books/_search
+{
+  "query": {
+    "range": {
+      "amazon_rating": {
+        "gte": 4.5,
+        "lte": 5
+      }
+    }
+  }
+}
+```
+The above range query should fetch three books
+
+# Compound queries
+## A `bool` query
+The must clause of a `bool` query returning all books authored by Joshua
+```
+GET books/_search
+{
+  "query": {
+    "bool": { 
+      "must": [{
+          "match": {
+            "author": "Joshua Bloch"
+          }
+        }]
+      }
+   }
+}
+```
+## A `must` clause with multiple leaf queries
+
+The `must` clause can have multiple leaf queries, for example, the following query finds all books written by Joshua matching with an exact phrase:
+
+```
+GET books/_search
+{
+  "query": {
+    "bool": {
+      "must": [{ 
+          "match": {
+            "author": "Joshua Bloch"
+          }
+        },
+        {
+          "match_phrase": {
+            "synopsis": "best Java programming books"
+          }
+        }]
+      }
+  }
+}
+```
+## The `must_not` clause
+A `bool` query with must and must not clauses in action:
+```
+GET books/_search
+{
+  "query": {
+    "bool": {
+      "must": [{ "match": { "author": "Joshua" } }],
+      "must_not": [{ "range": { "amazon_rating": { "lt": 4.7}}}] 
+    }
+  }
+}
+```
+## The `should` clause
+A should query increases the relevancy score when a match is found:
+```
+GET books/_search
+{
+  "query": {
+    "bool": {
+      "must": [{"match": {"author": "Joshua"}}],
+      "must_not":[{"range":{"amazon_rating":{"lt":4.7}}}],
+      "should": [{"match": {"tags": "Software"}}]
+    }
+}
+```
+# The `filter` clause
+
+A `filter` clause wouldn't affect the relevancy score when a match is found:
+```
+GET books/_search
+{
+  "query": {
+    "bool": {
+      "must": [{"match": {"author": "Joshua"}}],
+      "must_not":[{"range":{"amazon_rating":{"lt":4.7}}}],
+      "should": [{"match": {"tags": "Software"}}],
+      "filter":[{"range":{"release_date":{"gte": "2015-01-01"}}}]}
+   }
+}
+```
+## Filter clause with multiple leaf queries
+The `bool` query with the additional filter on `edition` field
+```
+GET books/_search
+{
+  "query": {
+    "bool": {
+      "must": [{"match": {"author": "Joshua"}}],
+      "must_not":[{"range":{"amazon_rating":{"lt":4.7}}}],
+      "should": [{"match": {"tags": "Software"}}],
+      "filter":[
+        {"range":{"release_date":{"gte": "2015-01-01"}}},
+        {"term": {"edition": 3}}
+      ]}
+   }
+}
+```
+# Aggregations
+## Copy the contents of covid-26march2021.txt from datasets (https://github.com/madhusudhankonda/elasticsearch-in-action/blob/main/datasets/covid-26march2021.txt) to Kibana's DevTools. Once copied, execute them using `_bulk` API
+
+## Metric aggregations
+### Sum metric
+Fetching the total number of critical patients
+```
+GET covid/_search
+{
+  "size": 0, 
+  "aggs": {
+    "critical_patients": {
+      "sum": {
+        "field": "critical"
+      }
+    }
+  }
+}
+```
+This should return:
+```
+"aggregations" : {
+  "critical_patients" : {
+    "value" : 88090.0
+  }
+}
+
+```
+### Max metric
+```
+GET covid/_search
+{
+  "size": 0, 
+  "aggs": {
+    "total_deaths": {
+      "max": {
+        "field": "deaths"
+      }
+    }
+  }
+}
+```
+This query returns the the highest number of deaths among the 10 countries we have in our data set:
+```
+"aggregations" : {
+  "max_deaths" : {
+    "value" : 561142.0
+  }
+}
+```
+### Stats metric
+We can find the minimum (`min`), average (`avg`), and others too. But there’s one statistical function that returns all these basic metrics in one go: the `stats` metric:
+
+```
+GET covid/_search
+{
+  "size": 0, 
+  "aggs": {
+    "all_stats": {
+      "stats": {
+        "field": "deaths"
+      }
+    }
+  }
+}
+```
+Here’s the snippet of the response:
+```
+"aggregations" : {
+  "all_stats" : {
+    "count" : 20,
+    "min" : 30772.0,
+    "max" : 561142.0,
+    "avg" : 163689.1,
+    "sum" : 3273782.0
+  }
+}
+```
+### Extended stats
+The `extended_stats` will return further more stats like variance, standard deviation etc:
+```
+GET covid/_search
+{
+  "aggs": {
+    "all_extended_stats": {
+      "extended_stats": {
+        "field": "deaths"
+      }
+    }
+  }
+}
+```
+## Bucketing aggregations
+### Histogram buckets
+Fetching the countries by number of critical patients in buckets of 2500:
+```
+GET covid/_search
+{
+  "size": 0,
+  "aggs": {
+    "critical_patients_as_histogram": {
+      "histogram": {
+        "field": "critical",
+        "interval": 2500
+      }
+    }
+  }
+}
+```
+The response should be:
+```
+"aggregations" : {
+  "critical_patients_as_histogram" : {
+    "buckets" : [{ 
+       "key" : 0.0,
+       "doc_count" : 8
+     },
+     {
+       "key" : 2500.0,
+       "doc_count" : 6
+     },
+     {
+       "key" : 5000.0,
+       "doc_count" : 0
+     },
+     {
+       "key" : 7500.0,
+       "doc_count" : 6
+      }]
+  }
+}
+```
+### Range buckets
+
+Casualties by custom ranges using range bucketing:
+```
+GET covid/_search
+{
+  "size": 0, 
+  "aggs": {
+    "range_countries": {
+      "range": { #A The range bucketing aggregation
+        "field": "deaths", #B Field on which we apply the agg
+        "ranges": [#C Define the custom ranges
+          {"to": 60000},
+          {"from": 60000,"to": 70000},
+          {"from": 70000,"to": 80000},
+          {"from": 80000,"to": 120000}
+        ]
+      }
+    }
+  }
+}
+```
+This will return
+```
+"aggregations" : {
+  "range_countries" : {
+    "buckets" : [{
+      "key" : "*-60000.0",
+      "to" : 60000.0,
+      "doc_count" : 2
+    },{
+      "key" : "60000.0-70000.0",
+      "from" : 60000.0,
+      "to" : 70000.0,
+      "doc_count" : 0
+    },{
+      "key" : "70000.0-80000.0",
+      "from" : 70000.0,
+      "to" : 80000.0,
+      "doc_count" : 4
+    },{
+      "key" : "80000.0-120000.0",
+      "from" : 80000.0,
+      "to" : 120000.0,
+      "doc_count" : 6
+    }]
+  }
+}
+```

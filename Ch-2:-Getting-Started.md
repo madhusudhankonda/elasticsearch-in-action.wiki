@@ -595,7 +595,7 @@ GET books/_search
 }
 ```
 # Aggregations
-## Copy the contents of covid-26march2021.txt from datasets (https://github.com/madhusudhankonda/elasticsearch-in-action/blob/main/datasets/covid-26march2021.txt) to Kibana's DevTools. Once copied, execute them using `_bulk` API
+Copy the contents of covid-26march2021.txt from datasets (https://github.com/madhusudhankonda/elasticsearch-in-action/blob/main/datasets/covid-26march2021.txt) to Kibana's DevTools. Once copied, execute them using `_bulk` API
 
 ## Metric aggregations
 ### Sum metric
@@ -623,6 +623,7 @@ This should return:
 
 ```
 ### Max metric
+The query to fetch the highest number of deaths among the 10 countries we have in our data set:
 ```
 GET covid/_search
 {
@@ -636,7 +637,7 @@ GET covid/_search
   }
 }
 ```
-This query returns the the highest number of deaths among the 10 countries we have in our data set:
+The result would be: 
 ```
 "aggregations" : {
   "max_deaths" : {

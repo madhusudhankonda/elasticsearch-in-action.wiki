@@ -1,3 +1,56 @@
+# Mapping
+
+## Indexing a document for first time
+```
+PUT movies/_doc/1
+{
+  "title":"Godfather",
+  "rating":4.9,
+  "release_year":"1972/08/01"
+}
+```
+## Fixing the incorrect values
+Adding `age` field with text values to the student document
+```
+PUT students_temp/_doc/1 
+{
+  "name":"John",
+  "age":"12"
+}
+PUT students_temp/_doc/2 
+{
+  "name":"William",
+  "age":"14" 
+}
+```
+The sort query will result in error:
+```
+GET students_temp/_search
+{
+  "sort": [ 
+    {
+      "age": {
+        "order": "asc"
+      }
+    }
+  ]
+}
+```
+The response indicates the operation is not allowed as the `age` has been defined as a text field.
+To fix this, sort on `age.keyword` as the following query demonstrates:
+```
+GET students_temp/_search
+{
+  "sort": [ 
+    {
+      "age.keyword": { 
+        "order": "asc" 
+      }
+    }
+  ]
+}
+```
+
 ## Analyse movie's review comment
 Let's say a user posted a review comment for a movie, which looks like this:
 

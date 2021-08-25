@@ -116,7 +116,7 @@ This will return the number of books in the `books` index:
   }
 }
 ```
-### Fetching the document by its ID
+### Fetching the document by ID
 Given an ID, we can fetch the document by issuing a GET command:
 ```
 GET books/_doc/1

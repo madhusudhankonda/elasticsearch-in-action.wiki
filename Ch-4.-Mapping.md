@@ -255,7 +255,7 @@ The `constant_keyword` field will have exactly the same value for every document
 
 ### Wildcard type
 The `wildcard` query to fetch documents matching to a value set as wildcard:
-````
+```
 GET errors/_search
 {
   "query": {

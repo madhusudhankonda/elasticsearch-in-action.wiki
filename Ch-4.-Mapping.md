@@ -237,7 +237,7 @@ PUT census/_doc/1
 {
   "name":"John Doe"
 }
-``
+```
 When we search for all residents of the UK (though the document hasn’t got that field during indexing), we receive the positive result - returning John’s document:
 ```
 GET census/_search

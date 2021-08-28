@@ -85,7 +85,7 @@ POST _reindex
   "dest": {"index": "orders_new"}
 }
 ```
-## Type coercison
+## Type coercion
 ```
 PUT cars/_doc/1
 {
@@ -123,176 +123,21 @@ POST _analyze
 ```
 The response from the English analyser is: `movi,sick,hilari, witti, killer, 👍`
 The stemmed words like `movi`, `hilari`, `witti` are not real words, but the incorrect spellings don’t matter as long as all the derived forms can match the stemmed words.
-
-## Sorting 
-Index the following four documents:
-```
-POST students/_doc/1
-{
-  "name":"John",
-  "age":32
-}
-POST students/_doc/2
-{
-  "name":"Jane",
-  "age":23
-}
-
-POST students/_doc/3
-{
-  "name":"Jon",
-  "age":13
-}
-
-POST students/_doc/4
-{
-  "name":"Ron",
-  "age":21
-}
-```
-
-Note that `age` field is properly typed to a numerical data type (`long` as we are using dynamic mapping).
-
-As age is a number, we can sort the data:
-```
-POST students/_search
-{
-  "sort": [
-    {
-      "age": {
-        "order": "asc"
-      }
-    }
-  ]
-}
-```
-
-This code will sort all the students in an ascending order based on their ages:
-```
-"hits" : [
-      {
-        ...
-        "_source" : {
-          "name" : "Jon",
-          "age" : 13
-        },
-        "sort" : [13]
-      },
-      {
-        ...
-        "_source" : {
-          "name" : "Ron",
-          "age" : 21
-        },
-        "sort" : [21]
-      },
-      {
-        ...
-        "_source" : {
-          "name" : "Jane",
-          "age" : 23
-        },
-        "sort" : [23]
-      },
-      {
-        ...
-        "_source" : {
-          "name" : "John",
-          "age" : 32
-        },
-        "sort" : [32]
-      }
-    ]
-```
-As you can see in the response, the students were ranked in ascending order.
-
-## Limitations of schema-less feature
-Let’s modify our student document and add another field: student’s `age` field which, though sounds like a number, we index it as a `text` field: 
-```
-PUT students_temp/_doc/1 #A This is the first document 
-{
-  "name":"John",
-  "age":"12" # B The age variable’s value set as a string (in quotes) rather than a number
-}
-PUT students_temp/_doc/2 #C This is the second document 
-{
-  "name":"William",
-  "age":"14" # D The age variable’s value set as a string (in quotes) rather than a number
-}
-
-```
-The age field will be indexed as `text` rather than a number. Sorting the age will thrown an error:
-```
-GET students_temp/_search
-{
-  "sort": [
-    {
-      "age": {
-        "order": "asc"
-      }
-    }
-  ]
-}
-```
-This throws an Error:
-```
-"root_cause" : [{
-        "type" : "illegal_argument_exception",
-        "reason" : "Text fields are not optimised for operations that require per-document field data like aggregations and sorting, so these operations are disabled by default. Please use a keyword field instead. Alternatively, set fielddata=true on [age] in order to load field data by uninverting the inverted index. Note that this can use significant memory."
-      }]
-...
-```
-Fortunately, Elasticsearch creates a second type (`keyword`) for every type by default. So, in order to get the sorting on the age field, we tweak the query: all we need to do is change the field name from `age` to `age.keyword`
-```
-GET students_temp/_search
-{
-  "sort": [
-    {
-      "*age.keyword*": {
-        "order": "asc"
-      }
-    }
-  ]
-}
-```
-
-
-## Data Types
-
-### The `token_count` data type
-Let's create a tech_books index with a mapping schema declaring of `title` as `token_count` type
+## The `token_count` type
 ```
 PUT tech_books
 {
   "mappings": {
     "properties": {
-      "title": {
-        "type": "token_count",
+      "title": { 
+        "type": "token_count", 
         "analyzer": "standard"
       }
     }
   }
 }
 ```
-You can fetch the schema definition by issuing the following command:
-```
-GET tech_books/_mapping
-
-// This returns
-{
-  "tech_books" : {
-    "mappings" : {
-      "properties" : {
-        "title" : {
-          "type" : "token_count",
-          "analyzer" : "standard"
-        }
-      }
-    }
-  }
-}
-```
-Now that we have the schema ready, let's index few documents:
+Insert some adhoc docs:
 ```
 PUT tech_books/_doc/1
 {
@@ -309,46 +154,34 @@ PUT tech_books/_doc/3
   "title":"Elastic Stack in Action"
 }
 ```
-After successfully indexing these documents, let's run a range search to fetch the books with titles having between greater than 3 words and 5 words:
+Finally, let's put the `token_count` to use:
 ```
-GET tech_books/_search
+ET tech_books/_search
 {
   "query": {
    "range": {
      "title": {
        "gt": 3,
-       "lt": 5
+       "lte": 5
      }
    }
   }
 }
-// Returns Elasticsearch for Java Developers (4 tokens) and Elastic Stack in Action (4 tokens) but omits Elasticsearch in Action (3 tokens). 
 ```
-You can also issue a term level query too which results same as the above (Elasticsearch in Action will be omitted)
-```
-GET tech_books/_search
-{
-  "query": {
-    "term": {
-      "title": {
-        "value": 4
-      }
-    }
-  }
-}
-```
-We can also enable token_count as a multi-typed field by using multi fields facility:
+This query will return books with title composed of more than 3 words (`gt` is short for greater than) but less than or equal to 5 (`lte` is short form for less than or equal to) words.
+## Combining types
+We can combine the `title` field as a `text` type as well as a `token_type` too as Elasticsearch allows a single field to be declared with multiple data types using `fields` object:
 ```
 PUT tech_books
 {
   "mappings": {
     "properties": {
-      "title": {#A The title field is defined as text data type
+      "title": {
         "type": "text",
-        "fields": { #B The title field is declared to have multiple data types
-          "word_count": { #C The word_count is the additional field
-            "type": "token_count", #D The type of word_count
-            "analyzer": "standard"#E mandatory to provide the analyzer
+        "fields": { 
+          "word_count": { 
+            "type": "token_count", 
+            "analyzer": "standard"
           }
         }
       }
@@ -356,76 +189,35 @@ PUT tech_books
   }
 }
 ```
-The term query with the above multi-field in place becomes:
+Now we can issue a query to fetch titles with word count more than 4:
 ```
 GET tech_books/_search
 {
   "query": {
-    "term": {#A We are using a term query
-     "title.word_count": {#B The name of the field follows a <outer_field>.<inner_field> pattern
+    "term": {
+     "title.word_count": {
         "value": 4
       }
     }
   }
 }
 ```
-## Keyword data type
-
-Let's create a mapping definition for a faculty with email address (we declare the `email` as multifield with `text` and `keyword` types)
+### The `keyword` type
+Create an index with `email` as a keyword type:
 ```
 PUT faculty
 {
   "mappings": {
     "properties": {
-      "email": {
-        "type": "text",
-        "fields": {
-          "raw": {
-            "type": "keyword"
-          }
-        }
+      "email": { 
+        "type": "keyword" 
       }
-    }
-  }
-}
-```
-We index a faculty document:
-```
-PUT faculty/_doc/1
-{
-  "email":"johndoe@johndoe.com"
-}
-```
-Let's search on the email:
-```
-GET faculty/_search
-{
-  "query": {
-    "term": {
-      "email.raw": {
-        "value": "johndoe@johndoe.com"
-      }
-    }
-  }
-}
-```
-The above query returns the document as expected - because the `email.raw` field matches with the email value.
-
-If we search on `johndoe` or `johndoe.com`, the query fails because the `email.raw` field is a keyword type and hence wasn't tokenized during indexing.
-
-However, if you search `johndoe` or `johndoe.com` on `email` field (which is a `text` type), the search returns positive results:
-```
-GET faculty/_search
-{
-  "query": {
-    "match": {
-      "email": "johndoe.com"
     }
   }
 }
 ```
 ### The `constant_keyword` data type
-The following code snippet demonstrates the mapping for census schema with a single property `country`, its data type as `constant_keyword`. The `country`'s value is by default set to `United Kingdom`
+Census index with country declared as `constant_keyword` and UK as value
 ```
 PUT census 
 {
@@ -439,14 +231,14 @@ PUT census
   }
 }
 ```
-Now, index a document for `John Doe`. Note there is no country field in the document.  
+Index a document for John Doe, with just his name (no `country` field):
 ```
 PUT census/_doc/1
 {
   "name":"John Doe"
 }
-```
-Run a term-level search query, with criteria of searching on the country as the United Kingdom (Remember, there is no country field in the above document we indexed a moment back, but we are searching all UK residents:
+``
+When we search for all residents of the UK (though the document hasn’t got that field during indexing), we receive the positive result - returning John’s document:
 ```
 GET census/_search
 {
@@ -459,45 +251,24 @@ GET census/_search
   }
 }
 ```
-The result returns the `John Doe`'s document. 
+The `constant_keyword` field will have exactly the same value for every document in that index.
 
-### The `wildcard` data type
-Index the mapping with a field mapped to wildcard:
-```
-PUT errors
-{
-  "mappings": {
-    "properties": {
-      "description":{
-        "type": "wildcard"
-      }
-    }
-  }
-}
-```
-Index a sample document:
-```
-PUT errors/_doc/1
-{
-  "description":"Nullpointer exception caused by as object is null"
-}
-```
-Write a search query to fetch the errors based on a wild card:
-```
+### Wildcard type
+The `wildcard` query to fetch documents matching to a value set as wildcard:
+````
 GET errors/_search
 {
   "query": {
     "wildcard": {
       "description": {
-        "value": "*obj*"
+        "value": "*obj*" 
       }
     }
   }
 }
 ```
-This query will return the object without fail.
-## Date data type
-Create a mapping definition for a flight data - with one filed `departure_date_time` as `date` type:
+## Date type
+Creating an index with a date type
 ```
 PUT flights
 {
@@ -510,112 +281,23 @@ PUT flights
   }
 }
 ```
-Index few documents:
+We can customize the departure date in multiple formats too:
 ```
-# Flight at 5.30am
-PUT flights/_doc/1
-{
- "departure_date_time" :"2021-08-06T05:30:00"
-}
-# Flight at 5.40am
-PUT flights/_doc/2
-{
- "departure_date_time" :"2021-08-06T05:40:00"
+"departure_date_time":{ 
+  "type": "date",
+  "format": "dd-MM-yyyy||dd-MM-yy" 
 }
 ```
-
-Now, let's query the flights between 5 and 5.30am
+Issue a range query fetching documents between two date/time slots:
 ```
-GET flights/_search
-{
-  "query": {
-    "range": {
-      "departure_date_time": {
-        "gte": "2021-08-06T05:00:00",
-        "lte": "2021-08-06T05:30:00"
-      }
+"range": {
+  "departure_date_time": {
+    "gte": "2021-08-06T05:00:00",
+    "lte": "2021-08-06T05:30:00"
     }
-  }
 }
 ```
-The above query should return our flight (doc 1) leaving at 5.30am.
-We can do sorting and other date math operations on date fields.
-```
-GET flights/_search
-{
-  "query": {
-    "range": {
-      "departure_date_time": {
-        "gte": "2021-08-06T05:00:00",
-        "lte": "2021-08-06T05:50:00"
-      }
-    }
-  },
-  "sort": [
-    {
-      "departure_date_time": {
-        "order": "desc"
-      }
-    }
-  ]
-}
-```
-Create a mapping definition with 4 different date formats that `departure_date_time` can be indexed:
-```
-PUT flights2
-{
-  "mappings": {
-    "properties": {
-      "departure_date_time":{
-        "type": "date",
-        "format": "dd-MM-yyyy||dd/MM/yyyy||yyyy-MM-dd||yyyy/MM/dd"
-      }
-    }
-  }
-}
-```
-We index four documents successfully in four types of dates:
-```
-PUT flights2/_doc/1
-{
- "departure_date_time" :"01/08/2021" 
-}
-PUT flights2/_doc/2
-{
- "departure_date_time" :"01-08-2021" 
-}
-PUT flights2/_doc/3
-{
- "departure_date_time" :"2021-08-01" 
-}
-PUT flights2/_doc/4
-{
- "departure_date_time" :"2021/08/01" 
-}
-```
-## Numeric types
-```
-PUT students_numeric_types
-{
-  "mappings": {
-    "properties": {
-      "age":{
-        "type": "short"
-      },
-      "grade":{
-        "type": "half_float"
-      },
-      "roll_number":{
-        "type": "long"
-      }
-      
-    }
-    
-  }
-}
-```
-## Boolean Data Type
-Create an index with a field indicating if the movie is a blockbuster:
+## Boolean type
 ```
 PUT blockbusters
 {
@@ -628,9 +310,9 @@ PUT blockbusters
   }
 }
 ```
-Index couple of movies - a blockbuster and a flop:
+Index couple of movies: Avatar as a blockbuster and Mulan(2020) as a flop, shown in the code snippet below:
 ```
-PUT blockbusters/_doc/1
+PUT blockbusters/_doc/2
 {
   "title":"Avatar",
   "blockbuster":true
@@ -642,8 +324,7 @@ PUT blockbusters/_doc/2
   "blockbuster":"false"
 }
 ```
-We can now issue a term query to fetch all the blockbusters:
-
+The following query will fetch the Avatar as the blockbuster:
 ```
 GET blockbusters/_search
 {
@@ -656,29 +337,31 @@ GET blockbusters/_search
   }
 }
 ```
-This query will return the Avatar as the blockbuster movie.
+Note: you can also provide an empty string for a false value: "blockbuster":"".
+## The Range data types
 
-## Range Data types
-### Date Range
-Create the mapping schema for `trainings` index:
+The range data types represent lower and upper bounds for a field. There are various types of range data types provided in Elasticsearch: `date_range`, `integer_range`, `float_range`, `ip_range`, and others
+
+### The `date_range` type
+Index a `trainings` index with `date_range` type field:
 ```
 PUT trainings
 {
   "mappings": {
     "properties": {
-      "name":{
+      "name":{ 
         "type": "text"
       },
-      "training_dates":{
+      "training_dates":{ 
         "type": "date_range"
       }
     }
   }
 }
-``` 
-Index few documents with trainings across different dates:
 ```
-PUT trainings/_doc/1
+Let’s go ahead and index a few documents with Venkat’s training courses and dates. 
+```
+PUT trainings/_doc/1 
 {
   "name":"Functional Programming in Java",
   "training_dates":{
@@ -704,12 +387,14 @@ PUT trainings/_doc/3
   }
 }
 ```
-Now, let's issue a search to find trainings between certain dates:
+The `data_range` type field expects two values: an upper bound and a lower bound. These are usually represented by abbreviations like gte (greater than or equal to), lt (less than), and so on. 
+
+Issue a search request (listing 4.19) to find out Venkat’s courses between two dates:
 ```
 GET trainings/_search
 {
   "query": {
-    "range": {
+    "range": { 
       "training_dates": {
         "gt": "2021-08-10",
         "lt": "2021-08-12"
@@ -718,122 +403,40 @@ GET trainings/_search
   }
 }
 ```
-The Result should be one document:
-```
-..
-"hits" : [
-      {
-        "_index" : "trainings",
-        "_type" : "_doc",
-        "_id" : "2",
-        "_score" : 1.0,
-        "_source" : {
-          "name" : "Programming Kotlin",
-          "training_dates" : {
-            "gte" : "2021-08-09",
-            "lte" : "2021-08-12"
-          }
-        }
-      }
-    ]
-..
-```
-### Integer Range (`integer_range`) data type
-
-Create an index (`vaccine_centre`) with `ages` field as `integer_range` data type
-```
-PUT vaccine_centre
-{
-  "mappings": {
-    "properties": {
-      "centre":{
-        "type":"text"
-      },
-      "ages":{
-        "type":"integer_range"
-      }    
-    }
-  }
-}
-```
-Index couple of documents:
-```
-PUT vaccine_centre/_doc/1
-{
-  "center":"St John's Primary",
-  "ages":{
-    "lte":"65",
-    "gt":"50"
-  }
-}
-
-PUT vaccine_centre/_doc/2
-{
-  "center":"Parish Centre",
-  "ages":{
-    "lte":"50",
-    "gt":"35"
-  }
-}
-```
-Now let's search for a vaccine centre for a people of 65 year olds:
-```
-GET vaccine_centre/_search
-{
-  "query": {
-    "match": {
-      "ages": "65"
-    }
-  }
-}
-// Response:
-"_source" : {
-  "center" : "St John's Primary",
-    "ages" : {
-      "lte" : "65",
-      "gt" : "50"
-     }
-}
-```
-### IP Data types
-Create a mapping with one field - set the field to `ip` data type:
+As a response to the query, we see Venkat is delivering _Programming Kotlin_ between these two dates (the second document matches for these dates). The data_range made it easy to search among a range of data.
+## IP Address data type
+Develop an index with a field of `ip` data type:
 ```
 PUT networks
 {
   "mappings": {
     "properties": {
-      "router_ip":{
-        "type": "ip"
-      }
+      "router_ip":{ "type": "ip" } 
     }
   }
 }
 ```
-Index a document with the IP address:
+Indexing the document is then straight forward:
 ```
 PUT networks/_doc/1
 {
-  "router_ip":"35.177.57.111"
+  "router_ip":"35.177.57.111" 
 }
 ```
-Search for the matching IP addresses:
-
+Issue the following query searches to data in the `networks` index to get the matching IP address:
 ```
 GET networks/_search
 {
   "query":{
     "term": {
-      "router_ip": {
-        "value": "35.177.0.0/16"
-      }
+      "router_ip": { "value": "35.177.0.0/16" }
     }
   }
 }
 ```
-## Advanced Data Types
-
-### Geo Point (`geo_point`) data type
-The restaurants index with a schema definition consisting of an address with type `geo_point`:
+# Advanced data types
+## Geo data type
+Mapping schema for restaurants with address declared as `geo_point` type:
 ```
 PUT restaurants
 {
@@ -849,8 +452,7 @@ PUT restaurants
   }
 }
 ```
-
-We index a restaurant with an address below (London):
+Indexing a restaurant with an address represented by longitude and latitude
 ```
 PUT restaurants/_doc/1
 {
@@ -859,11 +461,9 @@ PUT restaurants/_doc/1
     "lon":"0.1278",
     "lat":"51.5074"
   }
-  
 }
 ```
-
-Now that we have documents in our store, we can fetch nearby restaurants using a `geo_bounding_box` query. The query takes in the lower and upper bound of longitude and latitude pairs:
+To search for a restaurant in a bounded area, we write the `geo_bounding_box` filter providing the address in the form of a rectangle with `top_let` and `bottom_right` coordinates given as latitude and longitude:
 ```
 GET restaurants/_search
 {
@@ -883,10 +483,8 @@ GET restaurants/_search
   }
 }
 ```
-The query retrieves our Sticky Fingers restaurant
-
-### Object data type
-Let's first create the email schema definition:
+## Object data type
+Define the schema definitions for `emails` model with object data types:
 
 ```
 PUT emails
@@ -913,61 +511,7 @@ PUT emails
   }
 }
 ```
-
-Let's fetch the mapping that was created by the above command:
-```
-{
-  "emails" : {
-    "mappings" : {
-      "properties" : {
-        "attachments" : {
-          "properties" : {
-            "filename" : {
-              "type" : "text",
-              "fields" : {
-                "keyword" : {
-                  "type" : "keyword",
-                  "ignore_above" : 256
-                }
-              }
-            },
-            "filetype" : {
-              "type" : "text",
-              "fields" : {
-                "keyword" : {
-                  "type" : "keyword",
-                  "ignore_above" : 256
-                }
-              }
-            }
-          }
-        },
-        "subject" : {
-          "type" : "text",
-          "fields" : {
-            "keyword" : {
-              "type" : "keyword",
-              "ignore_above" : 256
-            }
-          }
-        },
-        "to:" : {
-          "type" : "text",
-          "fields" : {
-            "keyword" : {
-              "type" : "keyword",
-              "ignore_above" : 256
-            }
-          }
-        }
-      }
-    }
-  }
-}
-```
-While there are no surprises there, there's one thing that may have caught your attention. The `attachments` field doesn't have a type declared shown in the response, while all other fields are proving to have a type associated with them.
-
-Now it's indexing time. Let's index a document into the `emails` index:
+Indexing an email document with all the relevant fields
 ```
 PUT emails/_doc/1
 {
@@ -979,7 +523,7 @@ PUT emails/_doc/1
   }
 }
 ```
-Finally, we need to run a search query to match the file name:
+Searching for emails with a said attachment file:
 ```
 GET emails/_search
 {
@@ -987,23 +531,17 @@ GET emails/_search
     "term": {
       "attachments.filename.keyword": "file1.txt"
     }
-  },"highlight": {
-    "fields": {"attachments.filename.keyword": {}}
   }
 }
 ```
-We created a term query on a keyword field. This query will run the one lone document we have in our index.
-
-### Limitations of an Object type
-There's one limitation of working with object types - when we index an array of objects, the relationship between these inner objects gets lost. Let's find this out by an example.
-
-Index a document with multiple attachments (attachments are passed in as an array):
+### Limitations of an `object` type
+Index a document with multiple attachments:
 ```
 PUT emails/_doc/2
 {
   "to:":"mrs.doe@johndoe.com",
   "subject":"Multi attachments test",
-  "attachments":[{#Array of attachments
+  "attachments":[{
     "filename":"file2.txt",
     "filetype":"confidential"
   },{
@@ -1012,82 +550,35 @@ PUT emails/_doc/2
   }]
 }
 ```
-We execute a query searching for the combination of `file2.txt` with `private` file type. This combination doesn't exist so ideally, the results should be none. However, unfortunately, that is not the case. Let's check it in action. Search the combination using a `bool` query 
+Advanced bool query with term queries for a match with a filename and filetype
 ```
-GET emails/_search
+GET myemails/_search 
 {
   "query": {
     "bool": {
-      "must": [
-        {"term": {
-          "attachments.filename.keyword": "file2.txt"
-        }},
-        {"term": {
-          "attachments.filetype.keyword": "private"
-        }}
+      "must": [ 
+        {"term": { "attachments.filename.keyword": "file2.txt"}},
+        {"term": { "attachments.filetype.keyword": "private" }}
       ]
     }
-  },"highlight": {
-    "fields": {"attachments.filename.keyword": {}}
   }
 }
 ```
-This query, unfortunately, returns a positive result:
-```
-{
-  ...
-  "hits" : {
-    "total" : {
-      "value" : 1,
-      "relation" : "eq"
-    },
-    "max_score" : 1.605183,
-    "hits" : [
-      {
-        "_index" : "emails",
-        "_type" : "_doc",
-        "_id" : "2",
-        "_score" : 1.605183,
-        "_source" : {
-          "to:" : "mrs.doe@johndoe.com",
-          "subject" : "Multi attachments test",
-          "attachments" : [
-            {
-              "filename" : "file2.txt",
-              "filetype" : "confidential"
-            },
-            {
-              "filename" : "file3.txt",
-              "filetype" : "private"
-            }
-          ]
-        },
-        "highlight" : {
-          "attachments.filename.keyword" : [
-            "<em>file2.txt</em>"
-          ]
-        }
-      }
-    ]
-  }
-}
-```
-To fix this issue, we use a specialized data type derived from the `object` - called `nested` data type.
-### Nested (`nested`) Data type
-Let's create the `emails_nested` index with `attachments` as a `nested` type. It also consists of subfields: `filename` declared as `keyword` and `filetype` as `text` type.
+## Nested data type
+Mapping schema definition for nested type:
 ```
 PUT emails_nested
 {
   "mappings": {
     "properties": {
       "attachments": {
-        "type": "nested",
+        "type": "nested",#A The attachments field is declared as nested type
         "properties": {
-          "filename": {
+          "filename": {#B The field is declared as keyword to avoid tokenizing
             "type": "keyword"
           },
           "filetype": {
-            "type": "text"
+            "type": "text" #C We can leave this field as text
           }
         }
       }
@@ -1095,7 +586,7 @@ PUT emails_nested
   }
 }
 ```
-Index a sample document with couple of attachments:
+Indexing a sample document into an `emails_nested` with nested property:
 ```
 PUT emails_nested/_doc/1
 {
@@ -1111,12 +602,11 @@ PUT emails_nested/_doc/1
   ]
 }
 ```
-Now that we have the `emails_nested` prepped up with one document, let's write a search query. The query should NOT find a document for the search criteria (the `filename` and `filetype` of `file1.txt` and `private` respectively don't exist):
-```
+Fetching the documents that match `file1.txt` with `private` as the classification:
 GET emails_nested/_search
 {
   "query": {
-    "nested": {
+    "nested": { 
       "path": "attachments",
       "query": {
         "bool": {
@@ -1129,10 +619,9 @@ GET emails_nested/_search
     }
   }
 }
-```
-### Flattened data type
 
-Define a schema with couple for fields defined as `flattened` data types:
+## Flattened data type
+Create a mapping with flattened data type:
 ```
 PUT consultations
 {
@@ -1148,7 +637,7 @@ PUT consultations
   }
 }
 ```
-Insert a sample document:
+Indexing the consultation document with doctor’s notes:
 ```
 PUT consultations/_doc/1
 {
@@ -1161,8 +650,7 @@ PUT consultations/_doc/1
   }
 }
 ```
-
-The patient_info and doctor_notes are `flattened` fields - meaning the values will be indexed as keywords. We can only run non-full-text queries such as term level queries on `flattened` fields. Let's create a query to fetch the document with a criteria:
+Searching through the flattened data type field
 ```
 GET consultations/_search
 {
@@ -1172,44 +660,139 @@ GET consultations/_search
     }
   }
 }
-#OR patient having chills
-GET consultations/_search
-{
-  "query": {
-    "match": {
-      "doctor_notes": "fever"
-    }
-  }
-}
 ```
-This will return the document as the criteria matched. Issue one more query, this time a bit more advanced query using `bool` queries:
-
+An advanced query on a flattened data type:
 ```
 GET consultations/_search
 {
   "query": {
     "bool": {
-      "must": [
-        {
-          "match": {
-            "doctor_notes": "headache"
-          }
-        },
-        {
-          "match": {
-            "doctor_notes": "Antibiotics"
-          }
-        }
-      ],
-      "must_not": [
-        {"term": {
-          "doctor_notes": {
-            "value": "diabetics"
-          }
-        }}
-      ]
+      "must": [{"match": {"doctor_notes": "headache"}},
+       {"match": {"doctor_notes": "Antibiotics"}}],
+      "must_not": [{"term": {"doctor_notes": {"value": "diabetics"}}}]
     }
   }
 }
-``` 
-This will search for headaches and antibiotics but the patient shouldn’t be diabetic. The query returns John Doe as expected.
+```
+## Join data type
+Mapping of the doctors schema definition
+```
+PUT doctors
+{
+  "mappings": {
+    "properties": {
+      "relationship":{#A declare a property as join type
+        "type": "join",
+        "relations":{
+          "doctor":"patient" #B Names of the relations
+        }
+      }
+    }
+  }
+}
+```
+ Indexing a doctor document - note the relationship attribute:
+```
+PUT doctors/_doc/1
+{
+  "name":"Dr Mary Montgomery",
+  "relationship":{
+    "name":"doctor" 
+  }
+}
+```
+Creating two patients for our doctor:
+```
+PUT doctors/_doc/2?routing=mary
+{
+  "name":"John Doe",
+  "relationship":{
+    "name":"patient",
+    "parent":1#D Patient’s patent (doctor) is document with ID 1
+  }
+}
+
+PUT doctors/_doc/3?routing=mary
+{
+  "name":"Mrs Doe",
+  "relationship":{
+    "name":"patient",
+    "parent":1
+  }
+}
+```
+Fetching the patients of Dr Montgomery
+```
+GET doctors/_search
+{
+  "query": {
+    "parent_id":{
+      "type":"patient",
+      "id":1
+    }
+  }
+}
+```
+Mapping schema for technical books with the title as search_as_you_type type
+```
+PUT tech_books
+{
+  "mappings": {
+    "properties": {
+      "title": {
+        "type": "search_as_you_type"#A The title supports typeahead feature
+        }
+      }
+    }
+  }
+}
+```
+Indexing a few books:
+```
+PUT tech_books4/_doc/1
+{
+  "title":"Elasticsearch in Action"
+}
+
+PUT tech_books4/_doc/2
+{
+  "title":"Elasticsearch for Java Developers"
+}
+
+PUT tech_books4/_doc/3
+{
+  "title":"Elastic Stack in Action"
+}
+```
+Searching in a search_as_you_type field and its subfields
+```
+GET tech_books4/_search
+{
+  "query": {
+    "multi_match": {
+      "query": "in",
+      "type": "bool_prefix", 
+      "fields": ["title","title._2gram","title._3gram"]
+    }
+  }
+}
+```
+This query should return the Elasticsearch in Action and Elastic Stack in Action books.
+## Multi types
+Schema definition with multi-typed field:
+```
+PUT emails
+{
+  "mappings": {
+    "properties": {
+      "subject":{
+        "type": "text",
+        "fields": {
+          "kw":{ "type":"keyword" },
+          "comp":{ "type":"completion" }
+        }
+      }
+    }
+  }
+}
+```
